@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>JantaChat Ultra Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-light: #f0f2f5;
+      --chat-bg: #efeae2;
+      --sent-bubble: #dcf8c6;
+      --received-bubble: #ffffff;
+      --primary-green: #075e54;
+      --text-main: #111111;
+      --text-sub: #667781;
+      --header-bg: #075e54;
+      --card-bg: #ffffff;
+      --border-color: #f0f0f0;
+      --tick-blue: #53bdeb;
+      --input-bg: #ffffff;
+    }
+
+    body.dark-mode {
+      --bg-light: #0b141a;
+      --chat-bg: #0b141a;
+      --sent-bubble: #005c4b;
+      --received-bubble: #202c33;
+      --primary-green: #1f2c34;
+      --text-main: #e9edef;
+      --text-sub: #8696a0;
+      --header-bg: #1f2c34;
+      --card-bg: #111b21;
+      --border-color: #222d34;
+      --input-bg: #2a3942;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--text-main);
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      max-height: 900px;
+      background: var(--bg-light);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+
+    /* Lock Screen */
+    .lock-screen {
+      position: absolute;
+      inset: 0;
+      background: var(--primary-green);
+      color: white;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+    .lock-screen input {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      text-align: center;
+      font-size: 20px;
+      letter-spacing: 5px;
+      width: 160px;
+      outline: none;
+    }
+    .lock-screen button {
+      padding: 10px 24px;
+      border-radius: 20px;
+      border: none;
+      background: #25d366;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Status Bar & Header */
+    .status-bar {
+      height: 28px;
+      background: var(--primary-green);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      color: white;
+      font-size: 12px;
+    }
+
+    .app-header {
+      background: var(--header-bg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 10;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; color: white; }
+    .logo-icon { width: 34px; height: 34px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .logo-text { font-size: 18px; font-weight: 700; }
+    .logo-text span { color: #25d366; }
+    .header-actions { display: flex; gap: 14px; color: white; font-size: 18px; cursor: pointer; align-items: center; }
+
+    /* Search Bar */
+    .search-container { padding: 8px 12px; background: var(--primary-green); display: none; }
+    .search-container.active { display: block; }
+    .search-container input { width: 100%; padding: 8px 14px; border-radius: 20px; border: none; outline: none; background: var(--input-bg); color: var(--text-main); }
+
+    /* Tabs */
+    .tabs { display: flex; background: var(--primary-green); color: rgba(255,255,255,0.7); font-size: 14px; font-weight: 600; }
+    .tab { flex: 1; text-align: center; padding: 12px 0; cursor: pointer; position: relative; }
+    .tab.active { color: white; }
+    .tab.active::after { content: ''; position: absolute; bottom: 0; left: 10%; width: 80%; height: 3px; background: #25d366; }
+
+    /* Content Area */
+    .tab-content { flex: 1; overflow-y: auto; background: var(--card-bg); display: none; position: relative; }
+    .tab-content.active { display: block; }
+
+    /* Chat List */
+    .chat-item { display: flex; align-items: center; padding: 12px 16px; gap: 14px; cursor: pointer; border-bottom: 1px solid var(--border-color); user-select: none; }
+    .chat-item.pinned { background: rgba(37, 211, 102, 0.05); }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #075e54, #128c7e); display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; font-weight: 600; flex-shrink: 0; }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .chat-name { font-weight: 600; font-size: 15px; color: var(--text-main); }
+    .chat-time { font-size: 11px; color: var(--text-sub); }
+    .chat-preview { font-size: 13px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+
+    /* FAB Button */
+    .fab {
+      position: absolute; bottom: 20px; right: 20px; width: 52px; height: 52px;
+      background: #25d366; color: white; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; font-size: 24px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 15;
+    }
+
+    /* Contact Modal */
+    .contact-modal { position: absolute; inset: 0; background: var(--card-bg); z-index: 40; display: none; flex-direction: column; }
+    .contact-modal.active { display: flex; }
+    .contact-header { background: var(--primary-green); color: white; padding: 12px 16px; display: flex; align-items: center; gap: 15px; }
+    .contact-list { flex: 1; overflow-y: auto; }
+    .contact-item { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+
+    /* Chat Screen */
+    .chat-screen { position: absolute; inset: 0; background: var(--chat-bg); background-size: cover; background-position: center; display: none; flex-direction: column; z-index: 20; }
+    .chat-screen.active { display: flex; }
+    .chat-header { background: var(--primary-green); padding: 10px 12px; display: flex; align-items: center; gap: 10px; color: white; }
+    .messages-area { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; }
+
+    .message { max-width: 80%; margin-bottom: 10px; display: flex; flex-direction: column; position: relative; }
+    .message.sent { align-self: flex-end; }
+    .message.received { align-self: flex-start; }
+
+    .bubble { padding: 8px 12px; border-radius: 8px; font-size: 14px; background: var(--received-bubble); color: var(--text-main); box-shadow: 0 1px 1px rgba(0,0,0,0.1); position: relative; cursor: pointer; word-break: break-word; }
+    .message.sent .bubble { background: var(--sent-bubble); }
+    .bubble img { max-width: 100%; border-radius: 6px; margin-top: 4px; }
+    
+    .reply-quote-box { background: rgba(0,0,0,0.06); border-left: 4px solid var(--primary-green); padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-bottom: 4px; color: var(--text-sub); }
+    .reply-preview-bar { background: var(--card-bg); padding: 6px 12px; border-left: 4px solid #25d366; display: none; align-items: center; justify-content: space-between; font-size: 12px; }
+    .reply-preview-bar.active { display: flex; }
+
+    .bubble .meta { display: flex; justify-content: flex-end; gap: 4px; margin-top: 3px; font-size: 10px; color: var(--text-sub); align-items: center; }
+    .tick-icon { font-size: 12px; }
+    .tick-icon.read { color: var(--tick-blue); }
+
+    /* Input Bar */
+    .input-area { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg-light); position: relative; }
+    .input-box { flex: 1; background: var(--input-bg); border-radius: 24px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; }
+    .input-box input { flex: 1; border: none; outline: none; font-size: 14px; background: transparent; color: var(--text-main); }
+    .action-icon { font-size: 18px; cursor: pointer; color: var(--text-sub); }
+    .send-btn { width: 40px; height: 40px; background: #075e54; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+
+    /* Modals & Menus */
+    .modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.7); z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .context-menu { position: absolute; background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: none; flex-direction: column; z-index: 60; width: 180px; }
+    .context-menu div { padding: 10px 14px; font-size: 13px; cursor: pointer; color: var(--text-main); border-bottom: 1px solid var(--border-color); }
+  </style>
+</head>
+<body>
+  <div class="phone" id="app">
+    
+    <!-- Dynamic PIN Lock Screen -->
+    <div class="lock-screen" id="lockScreen">
+      <h2>🇮🇳 JantaChat Ultra</h2>
+      <p id="pinInstruction" style="font-size: 13px; opacity: 0.9;">अपना PIN दर्ज करें</p>
+      <input type="password" id="pinInput" maxlength="4" placeholder="••••">
+      <button onclick="handlePinSubmit()" id="pinSubmitBtn">अनलॉक करें</button>
+      <span onclick="resetPinPrompt()" style="font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 5px;">नया PIN बनाएं / बदलें</span>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span id="clock">12:00</span>
+      <div>📶 🔋</div>
+    </div>
+
+    <!-- App Header -->
+    <div class="app-header">
+      <div class="logo">
+        <div class="logo-icon">🇮🇳</div>
+        <div class="logo-text">Janta<span>Chat</span></div>
+      </div>
+      <div class="header-actions">
+        <span onclick="toggleSearch()" title="Search Chat">🔍</span>
+        <span onclick="toggleDarkMode()" id="themeIcon" title="Dark Mode">🌙</span>
+        <span onclick="showAbout()" title="About">⋮</span>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-container" id="searchBar">
+      <input type="text" id="searchInput" placeholder="चैट खोजें..." onkeyup="filterChats()">
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-tab="chats" onclick="switchTab('chats')">चैट्स</div>
+      <div class="tab" data-tab="status" onclick="switchTab('status')">स्टेटस</div>
+    </div>
+
+    <!-- CHATS TAB -->
+    <div class="tab-content active" id="chatsTab">
+      <div id="chatList"></div>
+      <div class="fab" onclick="openContactScreen()">+</div>
+    </div>
+
+    <!-- REAL CONTACTS SELECTION MODAL -->
+    <div class="contact-modal" id="contactModal">
+      <div class="contact-header">
+        <span style="font-size:20px; cursor:pointer;" onclick="closeContactScreen()">←</span>
+        <div>
+          <div style="font-weight:600; font-size:16px;">संपर्क (Contacts)</div>
+          <div style="font-size:11px; opacity:0.8;" id="contactCount">0 संपर्क</div>
+        </div>
+      </div>
+      <div class="contact-list">
+        <div class="contact-item" onclick="importDeviceContacts()" style="background: rgba(7,94,84,0.1);">
+          <div class="avatar" style="background:#075e54;">📲</div>
+          <div>
+            <div style="font-weight:600; color:var(--primary-green);">फ़ोन के असली नंबर इंपोर्ट करें</div>
+            <div style="font-size:12px; color:var(--text-sub);">फ़ोन बुक से नंबर लोड करें</div>
+          </div>
+        </div>
+        <div class="contact-item" onclick="promptAddNewContact()" style="background: rgba(37,211,102,0.1);">
+          <div class="avatar" style="background:#25d366;">➕</div>
+          <div>
+            <div style="font-weight:600; color:#25d366;">नया संपर्क जोड़ें</div>
+            <div style="font-size:12px; color:var(--text-sub);">मैन्युअली नाम व नंबर डालें</div>
+          </div>
+        </div>
+        <div id="contactsRenderList"></div>
+      </div>
+    </div>
+
+    <!-- STATUS TAB -->
+    <div class="tab-content" id="statusTab">
+      <div style="padding: 16px; text-align: center; color: var(--text-sub); font-size: 13px;">
+        कोई नया स्टेटस नहीं है।
+      </div>
+    </div>
+
+    <!-- CHAT SCREEN -->
+    <div class="chat-screen" id="chatScreen">
+      <div class="chat-header">
+        <span style="font-size:20px; cursor:pointer;" onclick="closeChat()">←</span>
+        <div class="avatar" id="chatAvatar" style="width:36px; height:36px; font-size:15px;"></div>
+        <div style="flex:1; min-width:0;">
+          <div id="chatName" style="font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+          <div id="chatStatus" style="font-size:11px; opacity:0.8;">ऑनलाइन</div>
+        </div>
+      </div>
+
+      <!-- Messages Area -->
+      <div class="messages-area" id="messagesArea"></div>
+
+      <!-- Input Bar -->
+      <div class="input-area">
+        <div class="input-box">
+          <input type="text" id="messageInput" placeholder="मैसेज लिखें..." onkeydown="if(event.key === 'Enter') { sendMessage(); event.preventDefault(); }">
+        </div>
+        <div class="send-btn" onclick="sendMessage()">➤</div>
+      </div>
+    </div>
+
+    <!-- ABOUT MODAL -->
+    <div class="modal-overlay" id="aboutModal">
+      <div style="background:var(--card-bg); padding:20px; border-radius:12px; text-align:center; max-width:280px;">
+        <h3>🇮🇳 JantaChat Ultra</h3>
+        <p style="margin:12px 0; font-size:13px; color:var(--text-sub);">कस्टम PIN, असली संपर्क और तेज़ मैसेजिंग सिस्टम।</p>
+        <button onclick="document.getElementById('aboutModal').classList.remove('active')" style="padding:6px 18px; background:var(--primary-green); color:white; border:none; border-radius:16px;">बंद करें</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // 1. PIN Management Logic
+    let savedPin = localStorage.getItem('janta_user_pin');
+    
+    function initPinState() {
+      const pinInstruction = document.getElementById('pinInstruction');
+      const pinSubmitBtn = document.getElementById('pinSubmitBtn');
+      if (!savedPin) {
+        pinInstruction.textContent = "नया 4 अंकों का PIN सेट करें:";
+        pinSubmitBtn.textContent = "PIN सेव करें";
+      } else {
+        pinInstruction.textContent = "अनलॉक करने के लिए PIN दर्ज करें:";
+        pinSubmitBtn.textContent = "अनलॉक करें";
+      }
+    }
+
+    function handlePinSubmit() {
+      const inputVal = document.getElementById('pinInput').value;
+      if (inputVal.length !== 4) {
+        alert("कृपया 4 अंकों का PIN दर्ज करें!");
+        return;
+      }
+
+      if (!savedPin) {
+        localStorage.setItem('janta_user_pin', inputVal);
+        savedPin = inputVal;
+        alert("आपका नया PIN सफलतापूर्वक सेट हो गया!");
+        document.getElementById('lockScreen').style.display = 'none';
+      } else {
+        if (inputVal === savedPin) {
+          document.getElementById('lockScreen').style.display = 'none';
+        } else {
+          alert("गलत PIN! दोबारा प्रयास करें।");
+        }
+      }
+      document.getElementById('pinInput').value = '';
+    }
+
+    function resetPinPrompt() {
+      if (savedPin) {
+        const oldPin = prompt("पुराना PIN दर्ज करें:");
+        if (oldPin !== savedPin) {
+          alert("गलत पुराना PIN!");
+          return;
+        }
+      }
+      const newPin = prompt("नया 4 अंकों का PIN दर्ज करें:");
+      if (newPin && newPin.length === 4) {
+        localStorage.setItem('janta_user_pin', newPin);
+        savedPin = newPin;
+        alert("PIN सफलतापूर्वक बदल दिया गया!");
+        initPinState();
+      } else {
+        alert("अमान्य PIN! केवल 4 अंक डालें।");
+      }
+    }
+    initPinState();
+
+    // 2. Real Contacts List Logic (Demo Removed)
+    let realContacts = JSON.parse(localStorage.getItem('janta_real_contacts')) || [];
+    let chats = JSON.parse(localStorage.getItem('janta_chats_store')) || {};
+    let currentChat = null;
+
+    function saveChats() { localStorage.setItem('janta_chats_store', JSON.stringify(chats)); }
+    function saveContacts() { localStorage.setItem('janta_real_contacts', JSON.stringify(realContacts)); }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function renderChatList() {
+      const container = document.getElementById('chatList');
+      container.innerHTML = '';
+      const keys = Object.keys(chats);
+      if(keys.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-sub); font-size:13px;">कोई चैट उपलब्ध नहीं है। नीचे + बटन दबाकर बातचीत शुरू करें।</div>';
+        return;
+      }
+      keys.forEach(id => {
+        const c = chats[id];
+        const lastMsg = (c.messages && c.messages.length > 0) ? c.messages[c.messages.length - 1] : { text: 'बातचीत शुरू करें', time: '' };
+        container.innerHTML += `
+          <div class="chat-item" onclick="openChat('${id}')">
+            <div class="avatar">${c.avatar}</div>
+            <div class="chat-info">
+              <div class="chat-top"><div class="chat-name">${c.name}</div><div class="chat-time">${lastMsg.time}</div></div>
+              <div class="chat-bottom"><div class="chat-preview">${lastMsg.text}</div></div>
+            </div>
+          </div>`;
+      });
+    }
+    renderChatList();
+
+    function openChat(id) {
+      currentChat = id;
+      if (!chats[id].messages) chats[id].messages = [];
+      const c = chats[id];
+      document.getElementById('chatName').textContent = c.name;
+      document.getElementById('chatAvatar').textContent = c.avatar;
+      renderMessages();
+      document.getElementById('chatScreen').classList.add('active');
+    }
+
+    function closeChat() { document.getElementById('chatScreen').classList.remove('active'); }
+    function getCurrentTime() { const now = new Date(); return `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`; }
+
+    // 3. Message Send Solution (Fix Message Not Sending)
+    function sendMessage() {
+      if (!currentChat || !chats[currentChat]) return;
+
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const time = getCurrentTime();
+      chats[currentChat].messages.push({ type: 'sent', text: text, time: time, ticks: 'single' });
+      
+      saveChats();
+      renderMessages();
+      renderChatList();
+      input.value = '';
+
+      // Simulated Auto Reply
+      setTimeout(() => {
+        if (!currentChat || !chats[currentChat]) return;
+        chats[currentChat].messages.push({ type: 'received', text: 'संदेश प्राप्त हुआ! 👍', time: getCurrentTime() });
+        saveChats();
+        renderMessages();
+        renderChatList();
+      }, 1200);
+    }
+
+    function renderMessages() {
+      const area = document.getElementById('messagesArea');
+      area.innerHTML = '';
+      if (!currentChat || !chats[currentChat] || !chats[currentChat].messages) return;
+
+      chats[currentChat].messages.forEach(m => {
+        let tickHTML = m.type === 'sent' ? '<span class="tick-icon">✓✓</span>' : '';
+        area.innerHTML += `
+          <div class="message ${m.type}">
+            <div class="bubble">
+              ${m.text}
+              <div class="meta"><span>${m.time}</span> ${tickHTML}</div>
+            </div>
+          </div>`;
+      });
+      area.scrollTop = area.scrollHeight;
+    }
+
+    function openContactScreen() { renderContactList(); document.getElementById('contactModal').classList.add('active'); }
+    function closeContactScreen() { document.getElementById('contactModal').classList.remove('active'); }
+
+    function renderContactList() {
+      const container = document.getElementById('contactsRenderList');
+      container.innerHTML = '';
+      document.getElementById('contactCount').textContent = `${realContacts.length} संपर्क`;
+      
+      if(realContacts.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:15px; color:var(--text-sub); font-size:12px;">कोई संपर्क नहीं जोड़ा गया।</div>';
+        return;
+      }
+
+      realContacts.forEach((contact, index) => {
+        container.innerHTML += `
+          <div class="contact-item" onclick="startChatFromContact(${index})">
+            <div class="avatar">${contact.avatar}</div>
+            <div>
+              <div style="font-weight:600; font-size:15px; color:var(--text-main);">${contact.name}</div>
+              <div style="font-size:12px; color:var(--text-sub);">${contact.phone}</div>
+            </div>
+          </div>`;
+      });
+    }
+
+    // Import real phone contacts via Web API (if supported)
+    async function importDeviceContacts() {
+      if ('contacts' in navigator && 'ContactsManager' in window) {
+        try {
+          const props = ['name', 'tel'];
+          const contacts = await navigator.contacts.select(props, { multiple: true });
+          contacts.forEach(c => {
+            let name = c.name && c.name[0] ? c.name[0] : 'Unknown';
+            let tel = c.tel && c.tel[0] ? c.tel[0] : '';
+            if (tel) {
+              realContacts.push({ name: name, phone: tel, avatar: name[0].toUpperCase() });
+            }
+          });
+          saveContacts();
+          renderContactList();
+        } catch (err) {
+          alert("कॉन्टैक्ट्स इंपोर्ट की अनुमति नहीं मिली या सपोर्टेड नहीं है।");
+        }
+      } else {
+        alert("आपका ब्राउज़र डायरेक्ट डिवाइस कॉन्टैक्ट इंपोर्ट सपोर्ट नहीं करता। नीचे मैन्युअली नया संपर्क जोड़ें।");
+      }
+    }
+
+    function promptAddNewContact() {
+      const name = prompt("संपर्क का नाम:"); if (!name) return;
+      const phone = prompt("मोबाइल नंबर:"); if (!phone) return;
+      realContacts.push({ name: name, phone: phone, avatar: name[0].toUpperCase() });
+      saveContacts(); renderContactList();
+    }
+
+    function startChatFromContact(index) {
+      const contact = realContacts[index];
+      const chatId = 'user_' + contact.phone.replace(/[^0-9]/g, '');
+      if (!chats[chatId]) {
+        chats[chatId] = { name: contact.name, phone: contact.phone, avatar: contact.avatar, messages: [] };
+        saveChats(); renderChatList();
+      }
+      closeContactScreen(); openChat(chatId);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+      document.getElementById(tab + 'Tab').classList.add('active');
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      document.getElementById('themeIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+    }
+
+    function toggleSearch() { document.getElementById('searchBar').classList.toggle('active'); }
+    function filterChats() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      document.querySelectorAll('.chat-item').forEach(item => { item.style.display = item.textContent.toLowerCase().includes(q) ? 'flex' : 'none'; });
+    }
+    function showAbout() { document.getElementById('aboutModal').classList.add('active'); }
+  </script>
+</body>
+</html>
